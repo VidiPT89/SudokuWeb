@@ -130,7 +130,7 @@ function onWinClassic() {
 
 function onWin() {
   stopTimer();
-  clearSavedGame();
+  clearSavedGame(game.isChallenge);
   if (game.isChallenge) onWinChallenge(); else onWinClassic();
 }
 

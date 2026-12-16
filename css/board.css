@@ -180,10 +180,10 @@
   position: fixed; bottom: 1.6rem; left: 50%; transform: translateX(-50%);
   background: var(--bg-panel-2); border: 1px solid var(--border-strong);
   color: var(--text); font-family: var(--font-mono); font-size: .82rem;
-  padding: .7rem 1.2rem; border-radius: 999px; z-index: 10000;
+  padding: .7rem 1.2rem; border-radius: 22px; z-index: 10000;
   animation: toastIn .25s var(--ease);
   box-shadow: 0 10px 30px rgba(0,0,0,.4);
-  white-space: nowrap;
+  width: max-content; max-width: calc(100vw - 2rem); text-align: center;
 }
 @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 

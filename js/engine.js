@@ -4,7 +4,7 @@
 
 class SudokuGame {
   constructor(opts) {
-    this.difficulty = opts.difficulty; // 'easy' | 'medium' | 'hard'
+    this.difficulty = opts.difficulty; // 'easy' | 'medium' | 'hard' | 'expert'
     this.givenMask = opts.givenMask.slice(); // Array(81) boolean
     this.solution = opts.solution.slice(); // Array(81) 1-9
     this.values = opts.values.slice(); // Array(81) 0-9
@@ -23,6 +23,8 @@ class SudokuGame {
       prevValue: entry.prevValue,
       prevNotes: new Set(entry.prevNotes),
       peerNotes: entry.peerNotes.map(peer => ({ index: peer.index, notes: new Set(peer.notes) })),
+      // Only when every note was filled in at once: the notes of all the cells it changed.
+      filledNotes: entry.filledNotes?.map(cell => ({ index: cell.index, notes: new Set(cell.notes) })) ?? null,
     }));
   }
 
@@ -64,7 +66,7 @@ class SudokuGame {
     const nonnegative = n => Number.isSafeInteger(n) && n >= 0;
     const level = snap.challengeLevel ?? null;
     if (level !== null && (!Number.isSafeInteger(level) || level < 1 || level > Number.MAX_SAFE_INTEGER - 100)) return false;
-    if (!['easy', 'medium', 'hard', ...(level !== null ? ['expert'] : [])].includes(snap.difficulty)) return false;
+    if (!['easy', 'medium', 'hard', 'expert'].includes(snap.difficulty)) return false;
     if (level !== null && snap.difficulty !== bandForLevel(level)) return false;
     if (!ints(snap.given, 0, 1) || !ints(snap.solution, 1, 9) || !ints(snap.values, 0, 9)) return false;
     if (findConflictIndices(snap.solution).size || snap.given.some((v, i) => v && snap.values[i] !== snap.solution[i])) return false;
@@ -76,7 +78,10 @@ class SudokuGame {
       entry && editable(entry.index) && (entry.prevValue === null || (Number.isInteger(entry.prevValue) && entry.prevValue >= 1 && entry.prevValue <= 9))
       && validNotes(entry.prevNotes) && Array.isArray(entry.peerNotes) && entry.peerNotes.length <= 20
       && new Set(entry.peerNotes.map(peer => peer?.index)).size === entry.peerNotes.length
-      && entry.peerNotes.every(peer => peer && editable(peer.index) && SudokuGame.arePeers(entry.index, peer.index) && validNotes(peer.notes))))) return false;
+      && entry.peerNotes.every(peer => peer && editable(peer.index) && SudokuGame.arePeers(entry.index, peer.index) && validNotes(peer.notes))
+      && (entry.filledNotes == null || (Array.isArray(entry.filledNotes) && entry.filledNotes.length <= 81
+        && new Set(entry.filledNotes.map(cell => cell?.index)).size === entry.filledNotes.length
+        && entry.filledNotes.every(cell => cell && editable(cell.index) && validNotes(cell.notes))))))) return false;
     const budget = level === null ? DIFFICULTIES[snap.difficulty].maxHints : maxHintsForLevel(level);
     return typeof snap.notesMode === 'boolean' && nonnegative(snap.moves) && nonnegative(snap.hintsUsed)
       && snap.hintsUsed <= budget && nonnegative(snap.wrongMoves ?? 0)
@@ -193,6 +198,26 @@ class SudokuGame {
     return { type: 'cellCleared', index };
   }
 
+  /* Writes every possible candidate (digits not yet in the row, column or box) in every empty
+     cell, replacing the notes there. One undo brings all the previous notes back. */
+  fillNotes() {
+    if (this.isWon) return { type: 'ignored' };
+    const filled = candidateMasks(this.values).map(mask => new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => mask & (1 << d))));
+    const changed = [];
+    for (let i = 0; i < 81; i++) {
+      if (this.values[i] === 0 && (this.notes[i].size !== filled[i].size || [...filled[i]].some(d => !this.notes[i].has(d)))) changed.push(i);
+    }
+    if (!changed.length) return { type: 'ignored' };
+    this.lastHint = null;
+    this.pushEntry({
+      index: changed[0], prevValue: null, prevNotes: new Set(this.notes[changed[0]]), peerNotes: [],
+      filledNotes: changed.map(i => ({ index: i, notes: new Set(this.notes[i]) })),
+    });
+    changed.forEach(i => { this.notes[i] = filled[i]; });
+    this.moves++;
+    return { type: 'notesFilled' };
+  }
+
   undo() {
     if (this.isWon) return { type: 'ignored' };
     const entry = this.undoStack.pop();
@@ -200,7 +225,8 @@ class SudokuGame {
     this.lastHint = null;
     this.values[entry.index] = entry.prevValue ?? 0;
     this.notes[entry.index] = new Set(entry.prevNotes);
-    this.selectedIndex = entry.index;
+    if (entry.filledNotes) entry.filledNotes.forEach(cell => { this.notes[cell.index] = new Set(cell.notes); });
+    else this.selectedIndex = entry.index;
     entry.peerNotes.forEach(peer => { this.notes[peer.index] = new Set(peer.notes); });
     return { type: 'undone' };
   }
@@ -222,7 +248,8 @@ class SudokuGame {
     if (selected !== null && selected !== undefined && editable(selected)) {
       if (this.values[selected] !== 0) plan = wrongAt(selected);
       else {
-        const deduction = planDeduction(board, selected);
+        // Nothing for this cell yet: point at one that has a deduction.
+        const deduction = planDeduction(board, selected) ?? planDeduction(board);
         plan = deduction ? { ...deduction.single, eliminations: deduction.eliminations }
           : { index: selected, technique: 'reveal', unit: null, eliminations: [] };
       }
@@ -286,12 +313,17 @@ class SudokuGame {
         }
       }
     }
-    this.undoStack.push({
+    this.pushEntry({
       index,
       prevValue: this.values[index] || null,
       prevNotes: new Set(this.notes[index]),
       peerNotes,
+      filledNotes: null,
     });
+  }
+
+  pushEntry(entry) {
+    this.undoStack.push(entry);
     if (this.undoStack.length > 200) this.undoStack.shift();
   }
 
@@ -310,7 +342,8 @@ class SudokuGame {
       challengeLevel: this.challengeLevel,
       elapsedSeconds: this.elapsedSeconds,
       undoStack: this.undoStack.map(entry => ({ index: entry.index, prevValue: entry.prevValue,
-        prevNotes: [...entry.prevNotes], peerNotes: entry.peerNotes.map(peer => ({ index: peer.index, notes: [...peer.notes] })) })),
+        prevNotes: [...entry.prevNotes], peerNotes: entry.peerNotes.map(peer => ({ index: peer.index, notes: [...peer.notes] })),
+        filledNotes: entry.filledNotes?.map(cell => ({ index: cell.index, notes: [...cell.notes] })) ?? null })),
     };
   }
 }

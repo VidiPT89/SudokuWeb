@@ -75,7 +75,7 @@ check('recordCompletion("easy", 100, 2).isNewBestTime');
 check('getLeaderboardEntry("easy").bestTime', 100);
 run('game = SudokuGame.fromSnapshot(original); game.values = game.solution.slice(); clearSavedGame(); saveGame()');
 check('hasSavedGame()', false);
-for (const difficulty of ['easy', 'medium', 'hard']) {
+for (const difficulty of ['easy', 'medium', 'hard', 'expert']) {
   for (let i = 0; i < 8; i++) {
     run(`game = SudokuGame.newGame('${difficulty}'); constCopy = game.values.slice()`);
     check('countSolutions(game.values)', 1);
@@ -94,7 +94,13 @@ check('game.enterDigit(game.solution[target]).type', 'won');
 const wonTime = run('game.elapsedSeconds'); now += 100000;
 check('game.elapsedSeconds', wonTime);
 storage.set('sudokuweb-lang', '__proto__');
-check('getStoredLang()', 'pt');
+for (const [languages, expected] of [['["pt-PT", "en"]', 'pt'], ['["pt-BR"]', 'pt'], ['["en-GB", "pt"]', 'en'], ['["fr"]', 'en'], ['[]', 'en']]) {
+  run(`navigator = { languages: ${languages} }`);
+  check('getStoredLang()', expected);
+}
+storage.set('sudokuweb-lang', 'pt');
+run('navigator = { languages: ["en"] }');
+check('getStoredLang()', 'pt'); // an explicit choice wins
 storage.set('sudokuweb-difficulty', 'constructor');
 check('getStoredDifficulty()', 'easy');
 storage.set('sudokuweb-challenges', '{"highestUnlocked":1e999}');
@@ -215,5 +221,34 @@ check('isSoundOn()');
 run('setSoundOn(false)');
 check('isSoundOn()', false);
 run('setSoundOn(true)');
+
+// Filling every note: correct, one undo, valid save, no cost in stars.
+run('game = SudokuGame.newGame("expert"); var filledResult = game.fillNotes().type');
+check('filledResult', 'notesFilled');
+check('SudokuGame.isValidSnapshot(game.toSnapshot())');
+check('game.values.every((v, i) => v !== 0 || game.notes[i].has(game.solution[i]))');
+check('game.fillNotes().type', 'ignored');
+check('game.wrongMoves + game.hintsUsed', 0);
+run('game = SudokuGame.fromSnapshot(JSON.parse(JSON.stringify(game.toSnapshot()))); game.undo()');
+check('game.notes.every(n => n.size === 0)');
+check('SudokuGame.isValidSnapshot({...blank, undoStack:[{index:0, prevValue:null, prevNotes:[], peerNotes:[], filledNotes:[{index:81, notes:[]}]}]})', false);
+// One save per mode, and older challenge saves move to their own slot.
+run('clearSavedGame(); clearSavedGame(true); game = SudokuGame.newGame("hard"); saveGame(); var classicValues = game.values.join(); game = SudokuGame.newChallenge(3); saveGame()');
+check('loadGame().values.join() === classicValues && loadGame(true).challengeLevel === 3');
+storage.set('sudokuweb-save', storage.get('sudokuweb-save-challenge'));
+storage.delete('sudokuweb-save-challenge');
+run('migrateSavedGame()');
+check('loadGame() === null && loadGame(true).challengeLevel === 3');
+check('Object.keys(I18N.pt).sort().join() === Object.keys(I18N.en).sort().join()');
+
+// With an empty cell selected that has no deduction yet, the hint points at another cell.
+run(`game = SudokuGame.newGame('expert'); var allExplained = game.values.every((v, i) => {
+  if (v !== 0) return true;
+  game.selectCell(i); const plan = game.planHint();
+  return plan.technique !== 'reveal' && plan.digit === game.solution[plan.index];
+})`);
+check('allExplained');
+check('formatHint({ index: 64, digit: 5, technique: "naked", unit: null, revealed: true, eliminations: [findElimination(pointing)] }, I18N.en).split("\\n")[1]',
+  'Row 8, column 2: only 5 is left. Every other candidate of that cell has been ruled out.');
 
 console.log(`game.test.js: ${checks} checks passed`);

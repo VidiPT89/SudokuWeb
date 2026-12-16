@@ -52,25 +52,39 @@ function recordCompletion(difficulty, elapsedSeconds, hintsUsed) {
   return { isNewBestTime, isNewBestHints };
 }
 
+/* One saved game per mode, so a challenge never replaces the game behind "Continue". The
+   classic key predates the split: older versions also kept challenges there. */
+const saveKey = challenge => (challenge ? `${SAVE_KEY}-challenge` : SAVE_KEY);
+
 function saveGame() {
   if (!game || game.isWon) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(game.toSnapshot())); } catch (e) { /* storage unavailable — skip autosave */ }
+  try { localStorage.setItem(saveKey(game.isChallenge), JSON.stringify(game.toSnapshot())); } catch (e) { /* storage unavailable: skip autosave */ }
 }
-function hasSavedGame() {
-  return loadGame() !== null;
+function hasSavedGame(challenge = false) {
+  return loadGame(challenge) !== null;
 }
-function clearSavedGame() {
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+function clearSavedGame(challenge = false) {
+  try { localStorage.removeItem(saveKey(challenge)); } catch (e) { /* ignore */ }
 }
-function loadGame() {
+function loadGame(challenge = false) {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(saveKey(challenge));
     const snap = raw ? JSON.parse(raw) : null;
-    if (SudokuGame.isValidSnapshot(snap) && snap.values.some((v, i) => v !== snap.solution[i])) return snap;
-    clearSavedGame();
+    if (SudokuGame.isValidSnapshot(snap) && (snap.challengeLevel != null) === challenge
+      && snap.values.some((v, i) => v !== snap.solution[i])) return snap;
+    clearSavedGame(challenge);
     return null;
   } catch (e) {
-    clearSavedGame();
+    clearSavedGame(challenge);
     return null;
   }
+}
+/* Moves a challenge saved by an older version out of the classic slot. */
+function migrateSavedGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw || JSON.parse(raw)?.challengeLevel == null) return;
+    if (!hasSavedGame(true)) localStorage.setItem(saveKey(true), raw);
+    localStorage.removeItem(SAVE_KEY);
+  } catch (e) { /* unreadable save: loadGame discards it */ }
 }

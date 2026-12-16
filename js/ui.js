@@ -52,7 +52,7 @@ function applyLang() {
   });
 
   if (game) { updateStats(); refreshBoard(); }
-  if (!el('levels-screen').classList.contains('hidden')) renderLevels(startChallenge);
+  if (!el('levels-screen').classList.contains('hidden')) { renderLevels(pickLevel); refreshContinueLevel(); }
 }
 
 function setLang(lang) {
@@ -81,7 +81,15 @@ function goToLevels() {
   stopTimer();
   resetLevelWindow(loadChallengeProgress());
   showScreen('levels-screen');
-  renderLevels(startChallenge);
+  renderLevels(pickLevel);
+  refreshContinueLevel();
+}
+
+function refreshContinueLevel() {
+  const saved = loadGame(true);
+  const btn = el('btn-levels-continue');
+  btn.classList.toggle('hidden', !saved);
+  if (saved) btn.textContent = I18N[currentLang].continueLevel.replace('{n}', saved.challengeLevel);
 }
 
 /* ---------------------------------------------------------------------
@@ -201,46 +209,43 @@ function refreshNumberPad(cells) {
    Gameplay
    --------------------------------------------------------------------- */
 
-function startNewGame(difficultyKey) {
-  game = SudokuGame.newGame(difficultyKey);
-  clearSavedGame();
+function openGame(next) {
+  game = next;
   showScreen('game-screen');
   renderBoard();
   refreshBoard();
   updateStats();
-  el('btn-notes').classList.remove('active');
-  el('btn-notes').setAttribute('aria-pressed', 'false');
-  el('number-pad').classList.remove('notes-mode');
+  applyNotesModeUI();
   startTimer();
   saveGame();
 }
 
-function startChallenge(level) {
-  game = SudokuGame.newChallenge(level);
-  clearSavedGame();
-  showScreen('game-screen');
-  renderBoard();
-  refreshBoard();
-  updateStats();
-  el('btn-notes').classList.remove('active');
-  el('btn-notes').setAttribute('aria-pressed', 'false');
-  el('number-pad').classList.remove('notes-mode');
-  startTimer();
-  saveGame();
-}
-
-function resumeGame() {
-  const snap = loadGame();
-  if (!snap) { startNewGame(selectedDifficulty); return; }
-  game = SudokuGame.fromSnapshot(snap);
-  showScreen('game-screen');
-  renderBoard();
-  refreshBoard();
-  updateStats();
+function applyNotesModeUI() {
   el('btn-notes').classList.toggle('active', game.notesMode);
   el('btn-notes').setAttribute('aria-pressed', String(game.notesMode));
   el('number-pad').classList.toggle('notes-mode', game.notesMode);
-  startTimer();
+}
+
+function startNewGame(difficultyKey) { openGame(SudokuGame.newGame(difficultyKey)); }
+function startChallenge(level) { openGame(SudokuGame.newChallenge(level)); }
+
+function resumeGame(challenge = false) {
+  const snap = loadGame(challenge);
+  if (snap) openGame(SudokuGame.fromSnapshot(snap));
+  else if (challenge) goToLevels();
+  else startNewGame(selectedDifficulty);
+}
+
+/* Menu entry points: never drop an unfinished game of the same mode without asking. */
+function requestNewGame() {
+  if (hasSavedGame()) askConfirm('confirmReplaceTitle', 'confirmReplaceBody', () => startNewGame(selectedDifficulty));
+  else startNewGame(selectedDifficulty);
+}
+function pickLevel(level) {
+  const saved = loadGame(true);
+  if (!saved) startChallenge(level);
+  else if (saved.challengeLevel === level) resumeGame(true);
+  else askConfirm('confirmReplaceTitle', 'confirmReplaceBody', () => startChallenge(level));
 }
 
 function handleResult(result) {
@@ -265,6 +270,14 @@ function handleResult(result) {
       refreshBoard();
       updateStats();
       saveGame();
+      break;
+
+    case 'notesFilled':
+      Sound.hint();
+      refreshBoard();
+      updateStats();
+      saveGame();
+      showToast(I18N[currentLang].notesFilled);
       break;
 
     case 'cellCleared':
@@ -324,11 +337,13 @@ function handleHint() {
 function handleNotesToggle() {
   if (!game) return;
   game.toggleNotesMode();
-  el('btn-notes').classList.toggle('active', game.notesMode);
-  el('btn-notes').setAttribute('aria-pressed', String(game.notesMode));
-  el('number-pad').classList.toggle('notes-mode', game.notesMode);
+  applyNotesModeUI();
   refreshBoard();
   saveGame();
+}
+
+function handleFillNotes() {
+  if (game) handleResult(game.fillNotes());
 }
 
 function applySoundUI() {
@@ -358,7 +373,7 @@ function handleKeydown(e) {
     e.preventDefault();
     moveSelection(e.key);
   } else if (e.key.toLowerCase() === 'n') {
-    handleNotesToggle();
+    if (e.shiftKey) handleFillNotes(); else handleNotesToggle();
   }
 }
 
@@ -374,8 +389,20 @@ function moveSelection(key) {
   cellEls[row * 9 + col]?.focus({ preventScroll: true });
 }
 
-function requestRestart() {
+let confirmedAction = null;
+function askConfirm(titleKey, bodyKey, action) {
+  confirmedAction = action;
+  for (const [id, key] of [['confirm-title', titleKey], ['confirm-body', bodyKey]]) {
+    el(id).setAttribute('data-i18n', key); // so a language change keeps the right text
+    el(id).textContent = I18N[currentLang][key];
+  }
   openModal('modal-confirm');
+}
+
+function requestRestart() {
+  askConfirm('confirmRestartTitle', 'confirmRestartBody', () => {
+    if (game.isChallenge) startChallenge(game.challengeLevel); else startNewGame(game.difficulty);
+  });
 }
 
 function startTimer() {
@@ -420,6 +447,7 @@ function refreshHintBadge() {
    --------------------------------------------------------------------- */
 
 function init() {
+  migrateSavedGame();
   applyLang();
   applyDifficultyUI();
   initSplash();
@@ -436,17 +464,19 @@ function init() {
     });
   });
 
-  el('btn-play').addEventListener('click', () => startNewGame(selectedDifficulty));
-  el('btn-continue').addEventListener('click', resumeGame);
+  el('btn-play').addEventListener('click', requestNewGame);
+  el('btn-continue').addEventListener('click', () => resumeGame());
+  el('btn-levels-continue').addEventListener('click', () => resumeGame(true));
   el('btn-challenges').addEventListener('click', goToLevels);
   el('btn-levels-back').addEventListener('click', goToMenu);
-  el('btn-levels-earlier').addEventListener('click', () => showEarlierLevels(startChallenge));
+  el('btn-levels-earlier').addEventListener('click', () => showEarlierLevels(pickLevel));
   el('btn-how-to-play').addEventListener('click', () => showScreen('htp-screen'));
   el('btn-htp-back').addEventListener('click', goToMenu);
   el('btn-htp-close').addEventListener('click', goToMenu);
 
   el('btn-back-menu').addEventListener('click', () => { saveGame(); goToMenu(); });
   el('btn-notes').addEventListener('click', handleNotesToggle);
+  el('btn-fill').addEventListener('click', handleFillNotes);
   el('btn-undo').addEventListener('click', handleUndo);
   el('btn-hint').addEventListener('click', handleHint);
   el('btn-erase').addEventListener('click', handleErase);
@@ -454,10 +484,9 @@ function init() {
   el('btn-sound').addEventListener('click', () => { setSoundOn(!isSoundOn()); applySoundUI(); });
 
   el('btn-confirm-yes').addEventListener('click', () => {
-    const level = game.challengeLevel;
-    const d = game.difficulty;
+    const action = confirmedAction;
     closeAllModals();
-    if (level !== null) startChallenge(level); else startNewGame(d);
+    action?.();
   });
   el('btn-confirm-no').addEventListener('click', closeAllModals);
 

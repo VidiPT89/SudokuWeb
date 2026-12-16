@@ -5,12 +5,13 @@
    - SINGLES_ONLY_MIN_CLUES+ clues (Easy, Medium and matching challenge levels): singles only;
    - TECHNIQUES_MIN_CLUES+ clues (Hard and matching levels): singles plus pointing, claiming
      and naked pairs;
-   - below that (expert challenge levels): all of those plus X-Wing. */
+   - below that (Expert and expert challenge levels): all of those plus X-Wing. */
 
 const DIFFICULTIES = {
   easy: { minClues: 40, maxHints: 3 },
   medium: { minClues: 32, maxHints: 4 },
   hard: { minClues: 26, maxHints: 5 },
+  expert: { minClues: 23, maxHints: 5 },
 };
 
 function shuffle(arr) {
@@ -98,7 +99,7 @@ function digPuzzle(targetClues) {
   return { given: best.given, solution: best.solution };
 }
 
-/* Returns a puzzle for the requested difficulty key ('easy' | 'medium' | 'hard'). */
+/* Returns a puzzle for the requested difficulty key ('easy' | 'medium' | 'hard' | 'expert'). */
 function generatePuzzle(difficultyKey) {
   return digPuzzle(DIFFICULTIES[difficultyKey].minClues);
 }

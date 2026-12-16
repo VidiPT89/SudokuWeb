@@ -223,7 +223,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .difficulty-option {
   font-family: var(--font-mono); font-size: .78rem; font-weight: 700;
   color: var(--text-faint); background: transparent; border: none; cursor: pointer;
-  padding: .45rem 1rem; border-radius: 999px; transition: background .2s, color .2s;
+  padding: .45rem clamp(.55rem, 3vw, 1rem); border-radius: 999px; transition: background .2s, color .2s;
 }
 .difficulty-option:hover { color: var(--text); }
 .difficulty-option.active { background: var(--accent); color: #14100a; }

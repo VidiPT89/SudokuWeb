@@ -7,7 +7,7 @@ const I18N = {
     htpChallengeTitle: 'Desafios e estrelas',
     metaTitle: 'SudokuWeb: Puzzle de Lógica',
     row: 'Linha', column: 'Coluna', emptyCell: 'vazia', fixedCell: 'fixa', conflictCell: 'em conflito',
-    tapToContinue: 'Toque para continuar',
+    tapToContinue: 'Toca para continuar',
     developedBy: 'Desenvolvido por',
 
     menuTag: 'SUDOKU',
@@ -66,12 +66,18 @@ const I18N = {
     hintHiddenRow: 'Na linha {r}, o {d} só cabe na coluna {c}.',
     hintHiddenCol: 'Na coluna {c}, o {d} só cabe na linha {r}.',
     hintNaked: 'Linha {r}, coluna {c}: só o {d} é possível. Os outros números já estão na mesma linha, coluna ou bloco.',
+    hintNakedLeft: 'Linha {r}, coluna {c}: só sobra o {d}. Os outros candidatos dessa casa já foram eliminados.',
     hintWrong: 'Linha {r}, coluna {c} estava errada: a resposta é {d}.',
     hintReveal: 'Linha {r}, coluna {c}: não há dedução simples aqui de momento. A resposta é {d}.',
 
     winTitle: 'Grelha Completa!',
     winSubtitle: 'Resolveste o puzzle com sucesso.',
     playAgain: 'Jogar Novamente',
+    autoNotes: 'Preencher', autoNotesLabel: 'Preencher todas as notas',
+    notesFilled: 'Notas preenchidas. Anular repõe as anteriores.',
+    confirmReplaceTitle: 'Trocar de Partida?',
+    confirmReplaceBody: 'Tens uma partida a meio. Se começares outra, perdes esse progresso.',
+    continueLevel: 'Continuar o nível {n}',
     backToMenu: 'Voltar ao Menu',
     finalTime: 'Tempo final',
     finalHints: 'Dicas usadas',
@@ -94,9 +100,9 @@ const I18N = {
     htpConflictTitle: 'Conflitos',
     htpConflictBody: 'Se colocares um número que já existe na mesma linha, coluna ou bloco, essas células ficam destacadas a vermelho.',
     htpNotesTitle: 'Notas',
-    htpNotesBody: 'Marca candidatos nas casas vazias. Ao colocar um número, essa nota é removida da mesma linha, coluna e bloco. Desfazer também recupera essas notas.',
+    htpNotesBody: 'Marca candidatos nas casas vazias, ou usa Preencher para os escrever todos de uma vez. Ao colocar um número, essa nota é removida da mesma linha, coluna e bloco. Anular também recupera essas notas.',
     htpToolsTitle: 'Ferramentas',
-    htpHintTool: 'O primeiro toque dá uma pista grátis: onde olhar, sem preencher. O segundo (Revelar) preenche a casa e explica a dedução: um número errado primeiro; senão sozinhos, candidatos apontados, reclamados, pares ou X-Wing. Há 3, 4 ou 5 revelações por partida e uma usada continua a contar mesmo que desfaças a jogada.',
+    htpHintTool: 'O primeiro toque dá uma pista grátis: onde olhar, sem preencher. O segundo (Revelar) preenche a casa e explica a dedução: um número errado primeiro; senão sozinhos, candidatos apontados, reclamados, pares ou X-Wing. Há 3, 4 ou 5 revelações por partida e uma usada continua a contar mesmo que anules a jogada.',
     htpUndoTool: 'Recupera o valor e as notas anteriores. Os últimos 200 movimentos ficam guardados ao sair e retomar. Erros e dicas usados continuam a contar.',
     htpCloseButton: 'Entendido',
   },
@@ -166,12 +172,18 @@ const I18N = {
     hintHiddenRow: 'In row {r}, {d} only fits in column {c}.',
     hintHiddenCol: 'In column {c}, {d} only fits in row {r}.',
     hintNaked: 'Row {r}, column {c}: only {d} is possible. Every other digit is already in its row, column or box.',
+    hintNakedLeft: 'Row {r}, column {c}: only {d} is left. Every other candidate of that cell has been ruled out.',
     hintWrong: 'Row {r}, column {c} was wrong: the answer is {d}.',
     hintReveal: 'Row {r}, column {c}: no simple deduction applies here right now. The answer is {d}.',
 
     winTitle: 'Grid Complete!',
     winSubtitle: 'You solved the puzzle.',
     playAgain: 'Play Again',
+    autoNotes: 'Fill in', autoNotesLabel: 'Fill in all notes',
+    notesFilled: 'Notes filled in. Undo brings back the previous ones.',
+    confirmReplaceTitle: 'Start Another Game?',
+    confirmReplaceBody: 'You have a game in progress. Starting another one loses that progress.',
+    continueLevel: 'Continue level {n}',
     backToMenu: 'Back to Menu',
     finalTime: 'Final time',
     finalHints: 'Hints used',
@@ -194,7 +206,7 @@ const I18N = {
     htpConflictTitle: 'Conflicts',
     htpConflictBody: 'If you place a number that already exists in the same row, column or box, those cells are highlighted in red.',
     htpNotesTitle: 'Notes',
-    htpNotesBody: 'Mark candidates in empty cells. Placing a digit removes that note from its row, column and box. Undo also restores those notes.',
+    htpNotesBody: 'Mark candidates in empty cells, or use Fill in to write them all at once. Placing a digit removes that note from its row, column and box. Undo also restores those notes.',
     htpToolsTitle: 'Tools',
     htpHintTool: 'The first tap gives a free clue: where to look, without filling anything. The second (Reveal) fills the cell and explains the deduction: a wrong digit first; otherwise singles, pointing or claiming candidates, pairs or X-Wing. Each game has 3, 4 or 5 reveals and a used one still counts even if you undo the move.',
     htpUndoTool: 'Restores the previous value and notes. The last 200 moves are saved when you leave and resume. Mistakes and used hints still count.',
@@ -202,14 +214,18 @@ const I18N = {
   },
 };
 
-const DEFAULT_LANG = 'pt';
+/* Until the player picks a language: Portuguese browsers get Portuguese, everyone else English. */
+function browserLang() {
+  const preferred = typeof navigator === 'undefined' ? '' : (navigator.languages?.[0] ?? navigator.language ?? '');
+  return preferred.toLowerCase().startsWith('pt') ? 'pt' : 'en';
+}
 
 function getStoredLang() {
   try {
     const stored = localStorage.getItem('sudokuweb-lang');
     if (stored && Object.prototype.hasOwnProperty.call(I18N, stored)) return stored;
   } catch (e) { /* localStorage unavailable */ }
-  return DEFAULT_LANG;
+  return browserLang();
 }
 
 function setStoredLang(lang) {
@@ -236,7 +252,7 @@ function formatHint(hint, dict) {
   if (hint.revealed) {
     const key = hint.technique === 'hidden'
       ? { box: 'hintHiddenBox', row: 'hintHiddenRow', col: 'hintHiddenCol' }[hint.unit.type]
-      : { naked: 'hintNaked', wrong: 'hintWrong', reveal: 'hintReveal' }[hint.technique];
+      : { naked: hint.eliminations.length ? 'hintNakedLeft' : 'hintNaked', wrong: 'hintWrong', reveal: 'hintReveal' }[hint.technique];
     lines.push(fill(dict[key], { r, c, d }));
   } else {
     const key = hint.technique === 'hidden'

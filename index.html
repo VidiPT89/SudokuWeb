@@ -7,8 +7,8 @@
 <meta name="description" content="Sudoku moderno e animado, puzzles com solução única, notas, dicas e um leaderboard local, bilingue PT/EN.">
 <meta name="theme-color" content="#0a0a0f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2218%22 fill=%22%230a0a0f%22/><rect x=%2222%22 y=%2222%22 width=%2256%22 height=%2256%22 rx=%228%22 fill=%22none%22 stroke=%22%23f99c00%22 stroke-width=%226%22/><path d=%22M22 41h56M22 59h56M41 22v56M59 22v56%22 stroke=%22%23f99c00%22 stroke-width=%223%22/></svg>">
-<link rel="stylesheet" href="css/style.css?v=9">
-<link rel="stylesheet" href="css/board.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/board.css?v=10">
 </head>
 <body>
 <div id="app">
@@ -62,6 +62,7 @@
           <button class="difficulty-option" data-difficulty="easy" data-i18n="easy"></button>
           <button class="difficulty-option" data-difficulty="medium" data-i18n="medium"></button>
           <button class="difficulty-option" data-difficulty="hard" data-i18n="hard"></button>
+          <button class="difficulty-option" data-difficulty="expert" data-i18n="expert"></button>
         </div>
       </div>
 
@@ -100,6 +101,7 @@
     <p class="levels-subtitle" data-i18n="challengesSubtitle"></p>
 
     <div class="levels-body">
+      <button id="btn-levels-continue" class="btn btn-primary btn-earlier hidden"></button>
       <button id="btn-levels-earlier" class="btn btn-ghost btn-earlier hidden" data-i18n="showEarlier"></button>
       <div id="levels-grid" class="levels-grid"></div>
     </div>
@@ -196,6 +198,10 @@
           <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           <span data-i18n="notes"></span>
         </button>
+        <button id="btn-fill" class="action-btn" data-i18n-label="autoNotesLabel">
+          <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg>
+          <span data-i18n="autoNotes"></span>
+        </button>
         <button id="btn-undo" class="action-btn" data-i18n-label="undo">
           <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-1"/></svg>
           <span data-i18n="undo"></span>
@@ -253,7 +259,7 @@
     <div id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title" class="modal modal-confirm hidden">
       <div class="modal-body">
         <h2 id="confirm-title" data-i18n="confirmRestartTitle"></h2>
-        <p data-i18n="confirmRestartBody"></p>
+        <p id="confirm-body" data-i18n="confirmRestartBody"></p>
         <div class="modal-actions">
           <button id="btn-confirm-yes" class="btn btn-primary" data-i18n="confirmYes"></button>
           <button id="btn-confirm-no" class="btn btn-ghost" data-i18n="confirmNo"></button>
@@ -266,15 +272,15 @@
   <div id="toast" role="status" aria-live="polite" class="toast hidden"></div>
 </div>
 
-<script src="js/i18n.js?v=9"></script>
-<script src="js/solver.js?v=9"></script>
-<script src="js/techniques.js?v=9"></script>
-<script src="js/challenge.js?v=9"></script>
-<script src="js/generator.js?v=9"></script>
-<script src="js/engine.js?v=9"></script>
-<script src="js/sound.js?v=9"></script>
-<script src="js/storage.js?v=9"></script>
-<script src="js/overlays.js?v=9"></script>
-<script src="js/ui.js?v=9"></script>
+<script src="js/i18n.js?v=10"></script>
+<script src="js/solver.js?v=10"></script>
+<script src="js/techniques.js?v=10"></script>
+<script src="js/challenge.js?v=10"></script>
+<script src="js/generator.js?v=10"></script>
+<script src="js/engine.js?v=10"></script>
+<script src="js/sound.js?v=10"></script>
+<script src="js/storage.js?v=10"></script>
+<script src="js/overlays.js?v=10"></script>
+<script src="js/ui.js?v=10"></script>
 </body>
 </html>

@@ -10,20 +10,20 @@ The interface opens with a short animated intro, and is fully bilingual, switchi
 
 ## 📦 What's Inside
 
-- 🎚️ Three difficulty levels — **Easy** (target: 40 clues), **Medium** (target: 32) and **Hard** (target: 26)
+- 🎚️ Four difficulty levels: **Easy** (target: 40 clues), **Medium** (32), **Hard** (26) and **Expert** (23)
 - ✅ Uniquely-solvable puzzles — clues are removed one at a time, keeping each removal only if the puzzle still solves to exactly one grid
-- ✏️ Pencil-mark notes mode — jot down candidate digits in a cell instead of committing a final value
+- ✏️ Pencil-mark notes mode, plus **Fill in**, which writes every possible candidate at once (a single undo brings the previous notes back)
 - 🚫 Live conflict detection — placing a digit that already exists in the same row, column or 3x3 box highlights every conflicting cell
 - 💡 Two-step teaching hints: the first tap gives a free **clue** — where to look, without filling anything; the second tap (**Reveal**, 3/4/5 per game by difficulty) fills the cell and explains the deduction. A wrong digit is fixed first; otherwise the hint uses the simplest technique that works — a single (only one cell for a digit in a box/row/column, or only one digit for a cell), exposed when needed by **pointing** or **claiming** candidates, a **naked pair** or, the hardest, an **X-Wing** — and shows only the elimination steps that single actually needs
-- 🧠 Difficulty graded by human technique, never by guessing: Easy and Medium are solvable with singles alone; Hard always needs pointing/claiming candidates or naked pairs, and those are always enough; expert challenge levels are always solvable by logic up to X-Wing
+- 🧠 Difficulty graded by human technique, never by guessing: Easy and Medium are solvable with singles alone; Hard always needs pointing/claiming candidates or naked pairs, and those are always enough; Expert and the expert challenge levels are always solvable by logic up to X-Wing
 - ↩️ Undo for the last 200 moves, including after resuming a saved game
 - 🔊 Short synthesized sounds (Web Audio, no audio files) with an on/off toggle in the game header, remembered between visits
 - 🎬 Smooth animations — pop-in on digit entry and hints, shake on conflicts, a confetti burst on winning
-- ⌨️ Full keyboard support — digits 1-9 to fill, Backspace/Delete to erase, arrow keys to move the selection, N to toggle notes, Ctrl/⌘+Z to undo
-- 💾 Autosaves mid-game to `localStorage`, with a "Continue Game" option from the main menu
+- ⌨️ Full keyboard support — digits 1-9 to fill, Backspace/Delete to erase, arrow keys to move the selection, N to toggle notes, Shift+N to fill in all notes, Ctrl/⌘+Z to undo
+- 💾 Autosaves mid-game to `localStorage`, one save per mode: a challenge never replaces the game behind "Continue"
 - 🏆 A local best-time / fewest-hints leaderboard per difficulty, shown after a win
 - 📖 An in-app "How to Play" guide covering the rule, given cells, conflicts, notes and the hint/undo tools
-- 🇵🇹 🇬🇧 One-click language toggle between European Portuguese and English, remembered between visits
+- 🇵🇹 🇬🇧 European Portuguese and English: follows the browser language until you use the toggle, then remembers your choice
 - 📱 Fully responsive — layout rescales from desktop down to mobile
 
 ## 🛠️ Tech Stack
