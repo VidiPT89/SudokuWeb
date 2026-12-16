@@ -42,7 +42,7 @@ SudokuWeb/
 │   └── board.css       # Grid, controls, modals, challenges, responsive (loaded after style.css)
 ├── js/
 │   ├── i18n.js         # PT/EN strings and language persistence
-│   ├── solver.js       # Bitmask MRV solution counter and conflict scan
+│   ├── solver.js       # Placement rules and conflict scan
 │   ├── techniques.js   # Human techniques: singles, pointing/claiming, naked pairs, X-Wing, grading
 │   ├── challenge.js    # Endless challenge ladder, stars and level picker
 │   ├── generator.js    # Randomized full-grid fill + hole digging with uniqueness checks

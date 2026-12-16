@@ -24,6 +24,7 @@ const context = vm.createContext({
 for (const file of ['i18n', 'solver', 'techniques', 'challenge', 'generator', 'engine', 'sound', 'storage', 'overlays', 'ui']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', `${file}.js`), 'utf8'), context);
 }
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'solution-counter.js'), 'utf8'), context);
 const run = code => vm.runInContext(code, context);
 let checks = 0;
 function check(code, expected = true) { assert.equal(run(code), expected, code); checks++; }
@@ -151,12 +152,12 @@ check('game.undo().type', 'ignored');
 check('game.hint().type', 'ignored');
 
 // Pedagogical hints: deductions only, wrong entries first, explanation is transient.
-check('solvesWithSingles(inkala)', false);
+check('solvesLogically(inkala, TECHNIQUE.SINGLES)', false);
 for (const difficulty of ['easy', 'medium']) {
   for (let i = 0; i < 5; i++) {
     run(`game = SudokuGame.newGame('${difficulty}')`);
-    check('solvesWithSingles(game.values)');
-    check('(s => s !== null && game.solution[s.index] === s.digit)(findSingle(game.values))');
+    check('solvesLogically(game.values, TECHNIQUE.SINGLES)');
+    check('(s => s !== null && game.solution[s.index] === s.digit)(findSingleIn(candidateMasks(game.values)))');
   }
 }
 run('game = SudokuGame.newGame("easy"); game.selectedIndex = null; game.hint()');

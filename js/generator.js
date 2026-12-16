@@ -1,6 +1,6 @@
 /* Generates uniquely-solvable puzzles: fill an empty grid completely via randomized backtracking,
    then dig holes in shuffled cell order, keeping each removal only while the puzzle still has
-   exactly one solution (checked via countSolutions capped at 2). Puzzles are also graded by
+   exactly one solution, which holds because it is solved by forced steps alone. They are graded by
    the human techniques they need (see techniques.js), so they never require guessing:
    - SINGLES_ONLY_MIN_CLUES+ clues (Easy, Medium and matching challenge levels): singles only;
    - TECHNIQUES_MIN_CLUES+ clues (Hard and matching levels): singles plus pointing, claiming

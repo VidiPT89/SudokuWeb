@@ -389,22 +389,6 @@ function moveSelection(key) {
   cellEls[row * 9 + col]?.focus({ preventScroll: true });
 }
 
-let confirmedAction = null;
-function askConfirm(titleKey, bodyKey, action) {
-  confirmedAction = action;
-  for (const [id, key] of [['confirm-title', titleKey], ['confirm-body', bodyKey]]) {
-    el(id).setAttribute('data-i18n', key); // so a language change keeps the right text
-    el(id).textContent = I18N[currentLang][key];
-  }
-  openModal('modal-confirm');
-}
-
-function requestRestart() {
-  askConfirm('confirmRestartTitle', 'confirmRestartBody', () => {
-    if (game.isChallenge) startChallenge(game.challengeLevel); else startNewGame(game.difficulty);
-  });
-}
-
 function startTimer() {
   stopTimer();
   if (document.hidden) return;

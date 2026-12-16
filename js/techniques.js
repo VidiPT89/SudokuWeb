@@ -79,10 +79,6 @@ function findSingleIn(masks, onlyIndex = null) {
   return null;
 }
 
-function findSingle(grid, onlyIndex = null) {
-  return findSingleIn(candidateMasks(grid), onlyIndex);
-}
-
 /* First elimination up to `level` that removes at least one candidate, simplest first, or null.
    Returns { kind: 'pointing' | 'claiming' | 'pair' | 'xwing', digits, source, target, cells,
    removals } where source/target are units ({ type, index }), cells are the cells that justify
@@ -260,8 +256,4 @@ function solvesLogically(grid, level = TECHNIQUE.SINGLES) {
     applyElimination(masks, elimination);
   }
   return findConflictIndices(work).size === 0;
-}
-
-function solvesWithSingles(grid) {
-  return solvesLogically(grid, TECHNIQUE.SINGLES);
 }
